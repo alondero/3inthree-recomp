@@ -72,6 +72,21 @@ stop at its colour-depth, missing-file or missing-font dialogs. A manual scripte
 .\3inthree.exe --headless --script path\to\script.txt --data-dir path\to\data
 ```
 
+## Releases
+
+The [releases page](https://github.com/alondero/3inthree-recomp/releases) has source kits: this repository together with the
+Centris version it is tested against, in one `.zip`. A kit holds no part of 3 in Three, so there is no
+ready-made program to download. Unpack it, add your own `3_in_Three.img_.sit` and follow the build steps
+above, skipping the `git` commands.
+
+Maintainers publish a kit with *Actions > Release > Run workflow*, which asks for a version tag such as `v1.0.0`.
+The workflow packs the committed files, then checks on Windows and Linux that the kit installs, that the
+runtime and hooks compile and that the build asks for the original game. It cannot run the game tests, so run those
+first.
+
+`python tools/package.py v1.0.0` packs a finished build for your own use. **That package contains the
+original game's code and data: do not share it.**
+
 ## Project layout
 
 | File or folder | Purpose |
@@ -81,6 +96,8 @@ stop at its colour-depth, missing-file or missing-font dialogs. A manual scripte
 | `game.local.toml` | Machine-specific source archive path; never committed |
 | `tests/test_game.py` | Recompiler checks and scripted game tests |
 | `tests/scripts/smoke.txt` | Script for a manual headless run |
+| `tools/source_kit.py`, `tools/check_kit.py` | Pack the source kit for a release, and check it without the original game |
+| `tools/package.py` | Packs a finished build for your own use |
 
 ## Legal note
 
@@ -88,3 +105,9 @@ stop at its colour-depth, missing-file or missing-font dialogs. A manual scripte
 tests. Do not commit the original archive, extracted resources, built executables, save data or
 `game.local.toml`. This project is not affiliated with or endorsed by the original publisher,
 trademark holder, or Apple Inc.
+
+## Licence
+
+The code in this repository is released under the MIT licence; see [LICENSE](LICENSE). The licence does not cover
+3 in Three itself, which belongs to its owners and is not included. This project is not affiliated with or
+endorsed by them or by Apple Inc.

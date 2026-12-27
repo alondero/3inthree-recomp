@@ -1,4 +1,4 @@
-# 3 in Three. Build with:  python -m centris build F:/src/3InThree
+# 3 in Three. Build with:  python -m centris build .
 [game]
 name = "3 in Three"
 exe = "3inthree"                  # 3inthree (or 3inthree.exe on Windows) is written next to this file
