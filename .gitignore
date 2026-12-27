@@ -24,3 +24,4 @@ __pycache__/
 # Crash dumps.
 *.stackdump
 bash.exe.stackdump
+/3inthree
