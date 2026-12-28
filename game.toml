@@ -37,3 +37,6 @@ screen_depth = 8              # the game refuses to run on a direct-colour scree
 # expect = "4e75"
 # replace = "4e71"
 # comment = "why"
+
+[android]
+icon = "original"
