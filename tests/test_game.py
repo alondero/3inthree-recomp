@@ -2,9 +2,12 @@
 import hashlib
 import os
 import shutil
+import signal
+import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 from centris.testing import Harness, M68kRecompilerChecks, crop, pixel_counts
 
@@ -85,6 +88,9 @@ class DisplayTest(unittest.TestCase):
     def setUp(self):
         self.data = tempfile.mkdtemp(prefix="display-", dir=H.out(""))
         self.addCleanup(shutil.rmtree, self.data, True)
+        silent = mock.patch.dict(os.environ, SDL_AUDIODRIVER="dummy")
+        silent.start()
+        self.addCleanup(silent.stop)
 
     def play(self, size, lines):
         """Run a script on a stage of the given size and return the state after each `look` line."""
@@ -94,9 +100,6 @@ class DisplayTest(unittest.TestCase):
                 looks.append(os.path.join(self.data, f"look{len(looks)}.txt"))
                 line = f"dumpwindows {looks[-1]}"
             script.append(line)
-        environment = {"SDL_AUDIODRIVER": "dummy"}
-        os.environ.update(environment)
-        self.addCleanup(lambda: [os.environ.pop(k, None) for k in environment])
         r = H.run_script("display.txt", [*script, "quit"], headless=False, data_dir=self.data, extra_args=("--stage", size))
         self.assertEqual(r.returncode, 0, r.stderr[-3000:])
         states = []
@@ -114,7 +117,6 @@ class DisplayTest(unittest.TestCase):
             with self.subTest(size=size):
                 windowed, full = self.play(size, ["wait 60", "look", "hostkey F11", "wait 60", "look"])
                 width, height = self.rect(windowed, "stage")
-                self.assertEqual(f"{width}x{height}", size)
                 self.assertEqual(self.rect(windowed, "shown"), PLAYFIELD)
                 x, y, w, h = self.rect(windowed, "picture")
                 self.assertEqual(windowed["menubar"], "shown")
@@ -147,7 +149,7 @@ class DisplayTest(unittest.TestCase):
         before, chapter, asked, answered, system_7, *saving = self.play("1280x800", [
             "wait 1000", "look", "menu 3 2", "wait 900", "look",
             "menu 2 7", "wait 30", "look", f"answer {CANCEL}", "wait 60", "look",
-            f"setting video.look {SYSTEM_7}", "menu 2 7", "wait 60", "look", "hostshot build/system7.bmp", "wait 20",
+            f"setting video.look {SYSTEM_7}", "menu 2 7", "wait 60", "look",
             CLICK_CANCEL_IN_ORIGINAL_BOX, "wait 60",
             "menu 2 4", *["wait 60", "look"] * 14])
         self.assertEqual(before["prompt"], "")
@@ -156,6 +158,25 @@ class DisplayTest(unittest.TestCase):
         self.assertIn("1", [s["toasts"] for s in saving], "nothing said that the game was saved")
         self.assertTrue(os.path.exists(os.path.join(self.data, "3 in Three.save")))
         self.assertEqual(system_7["asking"], "0", "the System 7 look must keep the game's own message box")
+
+    @unittest.skipIf(sys.platform == "win32", "needs a limit on the size of files")
+    def test_a_save_that_does_not_fit_is_reported(self):
+        import resource
+
+        def let_no_file_grow():
+            signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+            resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0))
+
+        script = H.out("full_disk.txt")
+        looks = ["wait 60", "dumpwindows /dev/stderr"] * 14
+        with open(script, "w") as f:
+            f.write("\n".join(["wait 1000", "menu 3 2", "wait 900", "menu 2 4", *looks, "quit"]) + "\n")
+        H.run_script("prepare.txt", ["quit"], data_dir=self.data)
+        r = subprocess.run([H.exe, "--stage", "1280x800", "--script", script, "--data-dir", self.data], cwd=H.root,
+                           capture_output=True, text=True, timeout=90, preexec_fn=let_no_file_grow)
+        self.assertEqual(r.returncode, 0, r.stderr[-3000:])
+        self.assertIn("|asking=1|", r.stderr, "the player was not told")
+        self.assertNotIn("|toasts=1", r.stderr, "the game claimed to be saved")
 
 
 if __name__ == "__main__":

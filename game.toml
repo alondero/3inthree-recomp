@@ -46,5 +46,11 @@ expect = "4E56FF8448E71F18"
 replace = "ABF066024E754E71"
 comment = "ask the game's message box questions through the runtime's own dialog when it draws them"
 
+[[m68k.patch]]
+address = 0x29ECC
+expect = "1D7C000100081B7C0001CCB0"
+replace = "ABF14E714E714E714E714E71"
+comment = "where a save has succeeded: check the file's length, then record and announce it"
+
 [android]
 icon = "original"

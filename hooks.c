@@ -8,10 +8,12 @@ enum {
     BOX_LOCALS = 0x7C,
     MOST_LINES = 8,
     MOST_BUTTONS = 3,
+    STOP_ALERT = 0,
     NOTE_ALERT = 1,
+    SAVE_NAME_FROM_A5 = -12964,
+    SAVE_VOLUME_FROM_A5 = -13006,
+    IS_SAVED_FROM_A5 = -13136,
 };
-
-void t_FlushVol(uint32_t op);
 
 static uint32_t box_string(int index) { return RD32(A(5) + GAME_GLOBALS_FROM_A5) + BOX_STRINGS_IN_GLOBALS + index * BOX_STRING_SIZE; }
 
@@ -53,12 +55,34 @@ static void t_AskInBox(uint32_t op) {
     cpu.z = 1;
 }
 
-static void t_FlushVolAfterSaving(uint32_t op) {
-    t_FlushVol(op);
-    if (!(uint16_t)D(0)) plat_toast("Game saved");
+static uint32_t saved_file_length(void) {
+    enum { GET_FILE_INFO = 0xA00C, BLOCK_BYTES = 80, NAME_AT = 18, VOLUME_AT = 22, DATA_LENGTH_AT = 54 };
+    uint32_t stack = A(7), block = stack - BLOCK_BYTES;
+    for (uint32_t i = 0; i < BLOCK_BYTES; i += 4) WR32(block + i, 0);
+    WR32(block + NAME_AT, A(5) + SAVE_NAME_FROM_A5);
+    WR16(block + VOLUME_AT, RD16(A(5) + SAVE_VOLUME_FROM_A5));
+    A(7) = block;
+    A(0) = block;
+    TRAP(GET_FILE_INFO);
+    A(7) = stack;
+    return (uint16_t)D(0) ? 0 : RD32(block + DATA_LENGTH_AT);
+}
+
+static void t_ReportSave(uint32_t op) {
+    (void)op;
+    enum { RESULT_FROM_A6 = 8 };
+    static const char *const labels[] = {"OK"};
+    uint32_t written = D(5);
+    if (saved_file_length() < written) {
+        plat_alert(STOP_ALERT, rt_game.name, "The game could not be saved.\nThe disk may be full.", labels, 1, 1);
+        return;
+    }
+    WR8(A(6) + RESULT_FROM_A6, 1);
+    WR8(A(5) + IS_SAVED_FROM_A5, 1);
+    plat_toast("Game saved");
 }
 
 void three_in_three_init(void) {
     trap_register(0xABF0, t_AskInBox);
-    trap_register(0xA013, t_FlushVolAfterSaving);
+    trap_register(0xABF1, t_ReportSave);
 }

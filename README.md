@@ -143,7 +143,7 @@ share, run `python -m centris package . v1.0.0` (needs `pip install pyinstaller`
 | --- | --- |
 | `centris/` | Generic recompiler and runtime, as a git submodule |
 | `game.toml` | Machine-independent build and runtime settings |
-| `hooks.c` | Sends the game's message boxes to the modern interface and reports a finished save |
+| `hooks.c` | Sends the game's message boxes to the modern interface and reports whether a save worked |
 | `game.local.toml` | Machine-specific source archive path; never committed |
 | `tests/test_game.py` | Recompiler checks and scripted game tests |
 | `tests/scripts/smoke.txt` | Script for a manual headless run |
