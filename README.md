@@ -10,7 +10,17 @@ The original game is not included and must not be committed. You need your own c
 
 ## Setup
 
-Use Windows, Python 3.11 or later, and the MinGW-w64 C compiler. Clone with submodules, or
+Use Windows, Python 3.11 or later, and the MinGW-w64 C compiler with SDL2. With [MSYS2](https://www.msys2.org/) both come from:
+
+```sh
+pacman -S mingw-w64-x86_64-gcc mingw-w64-x86_64-SDL2
+```
+
+Set `SDL2_DIR` if SDL2 is not in `C:\msys64\mingw64`. Without SDL2 the build still works, but the game gets a plain fixed-size window and
+none of the display options below. Linux works too: see the
+[Centris README](https://github.com/alondero/centris#readme) for what it needs.
+
+Clone with submodules, or
 initialise the Centris submodule after cloning:
 
 ```powershell
@@ -56,6 +66,20 @@ changing extraction or hook code:
 .\.venv\Scripts\python -m centris build . --clean
 ```
 
+## Display
+
+The game fills its window or the whole screen, and everything about it can be changed while playing, from the View menu or
+Preferences (F10 or Ctrl+comma). Choices, the window's size and its place are remembered.
+
+| Key | What it does |
+| --- | --- |
+| F11, Alt+Enter | Full screen and back. The menus are at the top edge of the screen, or tap Alt |
+| F8 | Framing: fill the screen, a margin lit by the picture, or the whole original Mac screen |
+| F9 | Picture: redrawn outlines, vintage display, sharp, smooth, or whole pixels |
+| F10 | Preferences: also colours, ambient light, interface size, and the original System 7 menus and messages |
+
+"Click to continue" and similar prompts appear in the menu bar, or at the bottom of the picture in full screen.
+
 ## Tests and checks
 
 ```powershell
@@ -66,7 +90,8 @@ changing extraction or hook code:
 
 The tests include recompiler checks and headless scripted runs of the real game with deterministic
 virtual time. The scripted runs check that the game draws its title screen in colour and does not
-stop at its colour-depth, missing-file or missing-font dialogs. A manual scripted run looks like:
+stop at its colour-depth, missing-file or missing-font dialogs. Others open the real window and check framing, the pointer, prompts,
+questions and saving; they are skipped where there is no display (on Linux, start them with `xvfb-run`). A manual scripted run looks like:
 
 ```powershell
 .\3inthree.exe --headless --script path\to\script.txt --data-dir path\to\data
@@ -118,13 +143,14 @@ share, run `python -m centris package . v1.0.0` (needs `pip install pyinstaller`
 | --- | --- |
 | `centris/` | Generic recompiler and runtime, as a git submodule |
 | `game.toml` | Machine-independent build and runtime settings |
+| `hooks.c` | Sends the game's message boxes to the modern interface and reports a finished save |
 | `game.local.toml` | Machine-specific source archive path; never committed |
 | `tests/test_game.py` | Recompiler checks and scripted game tests |
 | `tests/scripts/smoke.txt` | Script for a manual headless run |
 
 ## Legal note
 
-3 in Three is a commercial game. This repository contains only the porting configuration and
+3 in Three is a commercial game. This repository contains only the porting configuration, hooks and
 tests. Do not commit the original archive, extracted resources, built executables, save data or
 `game.local.toml`. This project is not affiliated with or endorsed by the original publisher,
 trademark holder, or Apple Inc.

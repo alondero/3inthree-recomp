@@ -9,6 +9,7 @@ dist/
 *.apk
 *.keystore
 3inthree.exe
+SDL2.dll
 
 # Local agent and editor state.
 .agents/
