@@ -23,20 +23,34 @@ from = "3 puzzles"
 from = "Player"
 
 [runtime]
-scale = 2                      # screen pixels per Mac pixel; 0 remembers the user's choice
-controls = "classic"           # "classic" System 7 look, or "modern" flat desktop-style controls
-backend = "auto"               # auto: win32 on Windows, sdl2 on Linux
-screen_depth = 8              # the game refuses to run on a direct-colour screen
-# screen = "640x480"           # fixed Mac screen size; default fills the desktop work area
-# hooks = ["hooks.c"]          # C code for what the generic runtime cannot know about this game
-# init = "3_in_three_init"        # function in hooks.c, run once at startup
+stage = "desktop"              # the whole Mac screen in one resizable window, full screen with F11
+screen = "640x480"             # the Mac screen; the playfield below is the part the window shows
+scale = 0                      # the window's own size is remembered instead of a fixed scale
+controls = "modern"            # themed menus, messages and questions; the player can choose System 7
+enhancements_menu = true       # adds the View menu
+picture = "redrawn"            # default enlargement: "sharp", "smooth", "whole", "redrawn" or "vintage"
+accent = "#8F7BFF"             # highlights in the interface
+backend = "auto"               # auto: SDL2 where it is installed, which the display options need
+screen_depth = 8               # the game refuses to run on a direct-colour screen
+hooks = ["hooks.c"]            # C code for what the generic runtime cannot know about this game
+init = "three_in_three_init"   # function in hooks.c, run once at startup
 
-# Byte patches to the original code, guarded by the bytes expected there:
-# [[m68k.patch]]
-# address = 0x20000
-# expect = "4e75"
-# replace = "4e71"
-# comment = "why"
+# The game draws everything in this part of its 640x480 screen and a dithered frame around it.
+[runtime.playfield]
+rect = [64, 88, 576, 410]      # left, top, right, bottom
+framing = "fill"               # default framing: "fill", "ambient" or "screen"
+
+[[m68k.patch]]
+address = 0x2634A
+expect = "4E56FF8448E71F18"
+replace = "ABF066024E754E71"
+comment = "ask the game's message box questions through the runtime's own dialog when it draws them"
+
+[[m68k.patch]]
+address = 0x29ECC
+expect = "1D7C000100081B7C0001CCB0"
+replace = "ABF14E714E714E714E714E71"
+comment = "where a save has succeeded: check the file's length, then record and announce it"
 
 [android]
 icon = "original"
